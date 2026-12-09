@@ -22,6 +22,8 @@
   .scale button { font:inherit; font-weight:600; padding:9px 0; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); }
   .scale button:hover { border-color:var(--ink); }
   .scale button[aria-pressed="true"] { background:var(--pick); color:#fff; border-color:var(--pick); }
+  .clabel { display:block; margin-top:14px; }
+  .comment { margin:0; }
   .bottom { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
   .bottom label { display:block; font-size:14px; color:var(--mute); margin:0 0 6px; }
   input, textarea { width:100%; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
@@ -42,7 +44,7 @@
   <div class="bottom">
     <label for="name">Your name</label>
     <input id="name" value="Nam" autocomplete="name">
-    <label for="notes">Notes (optional): what you liked, what looked off</label>
+    <label for="notes">Overall notes (optional)</label>
     <textarea id="notes"></textarea>
     <button id="submit" type="button">Submit</button><span id="status" role="status"></span>
   </div>
@@ -58,9 +60,11 @@ const VIDEOS = [
 ];
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdfWGr5Mr32w2kXRlYGLGJcjPr9j0bNSQzdWPoQEJ3mJNRI4g/formResponse';
 const ENTRY = { name: 'entry.979969658', notes: 'entry.1049641560', video1: 'entry.1737770882', video2: 'entry.569917317', video3: 'entry.1920684345', video4: 'entry.991659257', video5: 'entry.1501032741', video6: 'entry.1580472992', video7: 'entry.1998081159', video8: 'entry.1309110147', video9: 'entry.1552999698' };
+const COMMENT = {"video1":"entry.2110237671","video2":"entry.1566667110","video3":"entry.2097094566","video4":"entry.1456014765","video5":"entry.408144869","video6":"entry.1505711792","video7":"entry.627680463","video8":"entry.182055334","video9":"entry.1284928403"};
 const KEY = 'video-review-r613';
 const saved = JSON.parse(localStorage.getItem(KEY) || '{"ratings":{}}');
 const ratings = saved.ratings || {};
+const comments = saved.comments || {};
 const list = document.getElementById('list');
 VIDEOS.forEach((v, i) => {
   const card = document.createElement('section'); card.className = 'card';
@@ -77,14 +81,17 @@ VIDEOS.forEach((v, i) => {
     b.onclick = () => { ratings[v.id] = n; scale.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); store(); };
     scale.appendChild(b);
   }
-  meta.append(num, model, lab, scale); card.append(vid, meta); list.appendChild(card);
+  const clab = document.createElement('label'); clab.className = 'label clabel'; clab.textContent = 'Comment'; clab.htmlFor = 'c_' + v.id;
+  const com = document.createElement('input'); com.id = 'c_' + v.id; com.className = 'comment'; com.placeholder = 'What worked, what looked off…'; com.value = comments[v.id] || '';
+  com.oninput = () => { comments[v.id] = com.value; store(); };
+  meta.append(num, model, lab, scale, clab, com); card.append(vid, meta); list.appendChild(card);
 });
 // only one video plays at a time
 document.addEventListener('play', e => document.querySelectorAll('video').forEach(x => { if (x !== e.target) x.pause(); }), true);
 const nameEl = document.getElementById('name'), notesEl = document.getElementById('notes'), st = document.getElementById('status'), btn = document.getElementById('submit');
 if (saved.name) nameEl.value = saved.name; if (saved.notes) notesEl.value = saved.notes;
 if (saved.submittedAt) { st.textContent = 'Saved ' + new Date(saved.submittedAt).toLocaleString() + '. You can change and submit again.'; st.className = 'ok'; }
-function store(extra) { localStorage.setItem(KEY, JSON.stringify(Object.assign({ ratings, name: nameEl.value, notes: notesEl.value, submittedAt: saved.submittedAt }, extra || {}))); }
+function store(extra) { localStorage.setItem(KEY, JSON.stringify(Object.assign({ ratings, comments, name: nameEl.value, notes: notesEl.value, submittedAt: saved.submittedAt }, extra || {}))); }
 nameEl.oninput = notesEl.oninput = () => store();
 btn.onclick = async () => {
   const missing = VIDEOS.filter(v => !ratings[v.id]).length;
@@ -93,7 +100,7 @@ btn.onclick = async () => {
   const body = new URLSearchParams();
   body.append(ENTRY.name, nameEl.value.trim() || 'Nam');
   body.append(ENTRY.notes, notesEl.value.trim());
-  VIDEOS.forEach(v => { if (ratings[v.id]) body.append(ENTRY[v.id], String(ratings[v.id])); });
+  VIDEOS.forEach(v => { if (ratings[v.id]) body.append(ENTRY[v.id], String(ratings[v.id])); if ((comments[v.id] || '').trim()) body.append(COMMENT[v.id], comments[v.id].trim()); });
   try {
     await fetch(FORM, { method: 'POST', mode: 'no-cors', body });
     saved.submittedAt = Date.now(); store({ submittedAt: saved.submittedAt });
