@@ -24,6 +24,8 @@
   .scale button[aria-pressed="true"] { background:var(--pick); color:#fff; border-color:var(--pick); }
   .clabel { display:block; margin-top:14px; }
   .comment { margin:0; }
+  .ref iframe { width:220px; aspect-ratio:9/16; border:0; border-radius:10px; background:#000; flex:none; }
+  @media (max-width:560px) { .ref iframe { width:100%; max-width:300px; margin:0 auto; } }
   .bottom { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
   .bottom label { display:block; font-size:14px; color:var(--mute); margin:0 0 6px; }
   input, textarea { width:100%; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
@@ -41,6 +43,10 @@
   <h1>Video review</h1>
   <p class="intro">Same script, made with different AI tools. Watch each one and rate it 1–10, then press Submit at the bottom. Tap a video's full-screen button to see it bigger.</p>
   <div id="list"></div>
+  <section class="card ref">
+    <iframe src="https://www.youtube.com/embed/q75rPbH2j_U" title="Original reference video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <div class="meta"><div class="num">For comparison</div><div class="model">Original video</div><div class="label">The real video these were copied from. No rating needed.</div></div>
+  </section>
   <div class="bottom">
     <label for="name">Your name</label>
     <input id="name" value="Nam" autocomplete="name">
