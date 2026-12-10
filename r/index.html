@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Video review</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --mute:#6b6a66; --line:#e3e1dc; --pick:#1d1d1b; --ok:#2f7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:28px 16px 60px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  .intro { color:var(--mute); margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:0 0 16px; display:flex; gap:18px; align-items:flex-start; }
+  video { width:220px; aspect-ratio:9/16; background:#000; border-radius:10px; flex:none; }
+  .meta { flex:1; min-width:0; }
+  .num { font-size:13px; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; }
+  .model { font-size:22px; font-weight:650; margin:2px 0 14px; }
+  .label { font-size:14px; color:var(--mute); margin-bottom:8px; }
+  .scale { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; max-width:260px; }
+  .scale button { font:inherit; font-weight:600; padding:9px 0; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); }
+  .scale button:hover { border-color:var(--ink); }
+  .scale button[aria-pressed="true"] { background:var(--pick); color:#fff; border-color:var(--pick); }
+  .clabel { display:block; margin-top:14px; }
+  .comment { margin:0; }
+  .ref iframe { width:220px; aspect-ratio:9/16; border:0; border-radius:10px; background:#000; flex:none; }
+  @media (max-width:560px) { .ref iframe { width:100%; max-width:300px; margin:0 auto; } }
+  .bottom { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .bottom label { display:block; font-size:14px; color:var(--mute); margin:0 0 6px; }
+  input, textarea { width:100%; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  textarea { min-height:90px; margin-bottom:12px; }
+  input { margin-bottom:12px; }
+  #submit { font:inherit; font-weight:650; padding:12px 26px; border:0; border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; }
+  #submit:disabled { opacity:.5; cursor:default; }
+  #status { margin-left:12px; color:var(--mute); }
+  #status.ok { color:var(--ok); font-weight:600; }
+  @media (max-width:560px) { .card { flex-direction:column; align-items:stretch; } video { width:100%; max-width:300px; margin:0 auto; } .scale { max-width:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Video review</h1>
+  <p class="intro">Same script, 9 versions, shuffled. Rate each 1–10, add a comment if you like, then press Submit at the bottom. You can change and submit again anytime.</p>
+  <div id="list"></div>
+  <section class="card ref">
+    <video src="../original.mp4" controls playsinline preload="metadata"></video>
+    <div class="meta"><div class="num">For comparison</div><div class="model">Original video</div><div class="label">The real video these were copied from. No rating needed.</div></div>
+  </section>
+  <div class="bottom">
+    <label for="name">Your name</label>
+    <input id="name" value="Me" autocomplete="name">
+    <label for="notes">Overall notes (optional)</label>
+    <textarea id="notes"></textarea>
+    <button id="submit" type="button">Submit</button><span id="status" role="status"></span>
+  </div>
+</main>
+<script>
+const VIDEOS = [
+  { id: 'A', file: 'ff709e54a392' },
+  { id: 'B', file: '1057a64c7a53' },
+  { id: 'C', file: '589a55759154' },
+  { id: 'D', file: '9b28081756b1' },
+  { id: 'E', file: 'a4a2c3c2ceda' },
+  { id: 'F', file: 'b26009cd6c01' },
+  { id: 'G', file: 'b21cb83916cc' },
+  { id: 'H', file: '34e457173fd2' },
+  { id: 'I', file: '95339efd5b18' },
+];
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf25c3Ptr5xFb-2Jw2Vp6ceFib2eM10prOO8CGWZFbmk7uEUg/formResponse';
+const ENTRY = {"name":"entry.1991822606","notes":"entry.434473073","A":"entry.593515245","B":"entry.1143098529","C":"entry.1226281758","D":"entry.172704469","E":"entry.1888385479","F":"entry.389991289","G":"entry.454214148","H":"entry.1185685064","I":"entry.347646273"};
+const COMMENT = {"A":"entry.1370096483","B":"entry.662586852","C":"entry.600789735","D":"entry.528676452","E":"entry.833702937","F":"entry.1834074574","G":"entry.1055308723","H":"entry.633068773","I":"entry.38344207"};
+const KEY = 'video-review-r613-blind';
+const saved = JSON.parse(localStorage.getItem(KEY) || '{"ratings":{}}');
+const ratings = saved.ratings || {};
+const comments = saved.comments || {};
+const list = document.getElementById('list');
+VIDEOS.forEach((v, i) => {
+  const card = document.createElement('section'); card.className = 'card';
+  const vid = document.createElement('video');
+  vid.src = v.file + '.mp4'; vid.controls = true; vid.playsInline = true; vid.preload = 'metadata';
+  const meta = document.createElement('div'); meta.className = 'meta';
+  const num = document.createElement('div'); num.className = 'model'; num.textContent = 'Video ' + v.id;
+  const model = document.createElement('div'); model.className = 'model'; model.textContent = v.model;
+  const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = 'Your rating';
+  const scale = document.createElement('div'); scale.className = 'scale'; scale.setAttribute('role', 'group'); scale.setAttribute('aria-label', 'Rating for video ' + (i + 1));
+  for (let n = 1; n <= 10; n++) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+    b.setAttribute('aria-pressed', String(ratings[v.id] === n));
+    b.onclick = () => { ratings[v.id] = n; scale.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); store(); };
+    scale.appendChild(b);
+  }
+  const clab = document.createElement('label'); clab.className = 'label clabel'; clab.textContent = 'Comment'; clab.htmlFor = 'c_' + v.id;
+  const com = document.createElement('input'); com.id = 'c_' + v.id; com.className = 'comment'; com.placeholder = 'What worked, what looked off…'; com.value = comments[v.id] || '';
+  com.oninput = () => { comments[v.id] = com.value; store(); };
+  meta.append(num, lab, scale, clab, com); card.append(vid, meta); list.appendChild(card);
+});
+// only one video plays at a time
+document.addEventListener('play', e => document.querySelectorAll('video').forEach(x => { if (x !== e.target) x.pause(); }), true);
+const nameEl = document.getElementById('name'), notesEl = document.getElementById('notes'), st = document.getElementById('status'), btn = document.getElementById('submit');
+if (saved.name) nameEl.value = saved.name; if (saved.notes) notesEl.value = saved.notes;
+if (saved.submittedAt) { st.textContent = 'Saved ' + new Date(saved.submittedAt).toLocaleString() + '. You can change and submit again.'; st.className = 'ok'; }
+function store(extra) { localStorage.setItem(KEY, JSON.stringify(Object.assign({ ratings, comments, name: nameEl.value, notes: notesEl.value, submittedAt: saved.submittedAt }, extra || {}))); }
+nameEl.oninput = notesEl.oninput = () => store();
+btn.onclick = async () => {
+  const missing = VIDEOS.filter(v => !ratings[v.id]).length;
+  if (missing && !confirm(missing + ' video(s) not rated yet. Submit anyway?')) return;
+  btn.disabled = true; st.className = ''; st.textContent = 'Saving…';
+  const body = new URLSearchParams();
+  body.append(ENTRY.name, nameEl.value.trim() || 'Me');
+  body.append(ENTRY.notes, notesEl.value.trim());
+  VIDEOS.forEach(v => { if (ratings[v.id]) body.append(ENTRY[v.id], String(ratings[v.id])); if ((comments[v.id] || '').trim()) body.append(COMMENT[v.id], comments[v.id].trim()); });
+  try {
+    await fetch(FORM, { method: 'POST', mode: 'no-cors', body });
+    saved.submittedAt = Date.now(); store({ submittedAt: saved.submittedAt });
+    st.textContent = 'Saved. Thank you! You can change ratings and submit again anytime.'; st.className = 'ok';
+  } catch (e) { st.textContent = 'Could not save, check your connection and press Submit again.'; }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>
